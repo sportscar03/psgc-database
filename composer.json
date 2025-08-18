@@ -1,6 +1,6 @@
 {
-    "name": "jericdei/psgc-database",
-    "description": "This is a simple CLI tool to easily add Philippine Standard Geographic Code (PSGC) data to your database.",
+    "name": "sportscar03/psgc-database",
+    "description": "(Customized) This is a simple CLI tool to easily add Philippine Standard Geographic Code (PSGC) data to your database.",
     "keywords": [
         "Jeric June Logan",
         "laravel",
@@ -82,5 +82,11 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/sportscar03/psgc-database"
+        }
+    ]
 }
