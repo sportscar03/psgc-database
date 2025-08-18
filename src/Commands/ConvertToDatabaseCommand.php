@@ -16,8 +16,7 @@ use function Laravel\Prompts\confirm;
 class ConvertToDatabaseCommand extends Command
 {
     protected $signature = 'psgc-db:convert';
-
-    protected $description = 'Convert PSGC Excel data to database efficiently with chunked reading.';
+    protected $description = 'Convert PSGC Excel data to database efficiently for Spatie v3.6';
 
     public function handle()
     {
@@ -29,6 +28,7 @@ class ConvertToDatabaseCommand extends Command
             return;
         }
 
+        // Truncate tables first
         DB::table('regions')->truncate();
         DB::table('provinces')->truncate();
         DB::table('cities')->truncate();
@@ -43,75 +43,72 @@ class ConvertToDatabaseCommand extends Command
             $this->call('psgc-db:download');
         }
 
-        $this->info('Reading and inserting PSGC Excel in chunks...');
+        $this->info('Reading PSGC Excel and inserting in batches...');
 
-        $bar = null;
+        $batchSize = 1000; // rows per insert
+        $batches = [
+            'regions' => [],
+            'provinces' => [],
+            'cities' => [],
+            'barangays' => [],
+        ];
+
         $totalInserted = 0;
+        $bar = null;
 
-        DB::transaction(function () use ($file, &$bar, &$totalInserted) {
+        DB::transaction(function () use ($file, $batchSize, &$batches, &$totalInserted, &$bar) {
 
-            SimpleExcelReader::create($file)
-                ->fromSheetName('PSGC')
-                ->chunk(function ($rows) use (&$bar, &$totalInserted) {
+            $reader = SimpleExcelReader::create($file)->fromSheetName('PSGC');
 
-                    $regions = [];
-                    $provinces = [];
-                    $cities = [];
-                    $barangays = [];
+            foreach ($reader->getRows() as $row) {
+                $code = $row['10-digit PSGC'] ?? null;
+                if (!$code) continue;
 
-                    foreach ($rows as $row) {
-                        $code = $row['10-digit PSGC'] ?? null;
-                        if (! $code) {
-                            continue;
-                        }
+                $type = strtolower($row['Geographic Level'] ?? '');
 
-                        $type = strtolower($row['Geographic Level'] ?? '');
+                $data = [
+                    'code' => $code,
+                    'old_code' => $row['Correspondence Code'] ?? null,
+                    'region_code' => mb_substr($code, 0, 2),
+                    'province_code' => mb_substr($code, 2, 3),
+                    'city_code' => mb_substr($code, 5, 2),
+                    'barangay_code' => mb_substr($code, 7, 3),
+                    'name' => trim($row['Name'] ?? ''),
+                    'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
+                ];
 
-                        $data = [
-                            'code' => $code,
-                            'old_code' => $row['Correspondence Code'] ?? null,
-                            'region_code' => mb_substr($code, 0, 2),
-                            'province_code' => mb_substr($code, 2, 3),
-                            'city_code' => mb_substr($code, 5, 2),
-                            'barangay_code' => mb_substr($code, 7, 3),
-                            'name' => trim($row['Name'] ?? ''),
-                            'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
-                        ];
+                match ($type) {
+                    'reg' => $batches['regions'][] = $data,
+                    'prov' => $batches['provinces'][] = $data,
+                    'mun', 'city', 'submun' => $batches['cities'][] = $data,
+                    'bgy' => $batches['barangays'][] = $data,
+                    default => null,
+                };
 
-                        match ($type) {
-                            'reg' => $regions[] = $data,
-                            'prov' => $provinces[] = $data,
-                            'mun', 'city', 'submun' => $cities[] = $data,
-                            'bgy' => $barangays[] = $data,
-                            default => null,
-                        };
+                // Insert in batches
+                foreach ($batches as $table => $rows) {
+                    if (count($rows) >= $batchSize) {
+                        $this->insertBatch($table, $rows);
+                        $totalInserted += count($rows);
+                        $batches[$table] = [];
                     }
+                }
 
-                    // Bulk insert per chunk
-                    if (! empty($regions)) {
-                        Region::insert($regions);
-                    }
-                    if (! empty($provinces)) {
-                        Province::insert($provinces);
-                    }
-                    if (! empty($cities)) {
-                        City::insert($cities);
-                    }
-                    if (! empty($barangays)) {
-                        Barangay::insert($barangays);
-                    }
+                // Initialize progress bar
+                if (!$bar) {
+                    $bar = $this->output->createProgressBar();
+                    $bar->start();
+                }
+                $bar->advance();
+            }
 
-                    // Update progress
-                    $insertedCount = count($regions) + count($provinces) + count($cities) + count($barangays);
-                    $totalInserted += $insertedCount;
-
-                    if (! $bar) {
-                        $bar = $this->output->createProgressBar($totalInserted);
-                        $bar->start();
-                    } else {
-                        $bar->advance($insertedCount);
-                    }
-                });
+            // Insert any remaining rows
+            foreach ($batches as $table => $rows) {
+                if (!empty($rows)) {
+                    $this->insertBatch($table, $rows);
+                    $totalInserted += count($rows);
+                }
+            }
         });
 
         if ($bar) {
@@ -120,5 +117,19 @@ class ConvertToDatabaseCommand extends Command
         }
 
         $this->info("PSGC import completed! Total records inserted: $totalInserted");
+    }
+
+    /**
+     * Insert a batch of rows into the specified table.
+     */
+    private function insertBatch(string $table, array $rows)
+    {
+        match ($table) {
+            'regions' => Region::insert($rows),
+            'provinces' => Province::insert($rows),
+            'cities' => City::insert($rows),
+            'barangays' => Barangay::insert($rows),
+            default => null,
+        };
     }
 }
