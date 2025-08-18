@@ -10,6 +10,7 @@ use Jericdei\PsgcDatabase\Models\City;
 use Jericdei\PsgcDatabase\Models\Municipality;
 use Jericdei\PsgcDatabase\Models\Province;
 use Jericdei\PsgcDatabase\Models\Region;
+use Jericdei\PsgcDatabase\Models\SubMunicipality;
 use Spatie\SimpleExcel\SimpleExcelReader;
 
 use function Laravel\Prompts\confirm;
@@ -168,7 +169,8 @@ class ConvertToDatabaseCommand extends Command
             'regions' => Region::insert($rows),
             'provinces' => Province::insert($rows),
             'cities' => City::insert($rows),
-            'cities' => Municipality::insert($rows),
+            'municipalities' => Municipality::insert($rows),
+            'sub_municipalities' => SubMunicipality::insert($rows),
             'barangays' => Barangay::insert($rows),
             default => null,
         };
