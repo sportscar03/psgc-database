@@ -70,7 +70,7 @@ class ConvertToDatabaseCommand extends Command
                 $type = strtolower($row['Geographic Level'] ?? '');
 
                 $regionCode = mb_substr($code, 0, 2);
-                $provinceCode = ($regionCode === '13') ? null : mb_substr($code, 2, 3);
+                $provinceCode = ($regionCode === '13') ? $regionCode : mb_substr($code, 2, 3);
                 $cityCode = mb_substr($code, 5, 2);
                 $barangayCode = mb_substr($code, 7, 3);
 
