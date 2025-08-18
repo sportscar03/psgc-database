@@ -16,6 +16,7 @@ use function Laravel\Prompts\confirm;
 class ConvertToDatabaseCommand extends Command
 {
     protected $signature = 'psgc-db:convert';
+
     protected $description = 'Convert PSGC Excel data to database efficiently with chunked reading.';
 
     public function handle()
@@ -24,6 +25,7 @@ class ConvertToDatabaseCommand extends Command
 
         if (! $confirm) {
             $this->error('Action cancelled.');
+
             return;
         }
 
@@ -59,7 +61,9 @@ class ConvertToDatabaseCommand extends Command
 
                     foreach ($rows as $row) {
                         $code = $row['10-digit PSGC'] ?? null;
-                        if (!$code) continue;
+                        if (! $code) {
+                            continue;
+                        }
 
                         $type = strtolower($row['Geographic Level'] ?? '');
 
@@ -84,16 +88,24 @@ class ConvertToDatabaseCommand extends Command
                     }
 
                     // Bulk insert per chunk
-                    if (!empty($regions))   Region::insert($regions);
-                    if (!empty($provinces)) Province::insert($provinces);
-                    if (!empty($cities))    City::insert($cities);
-                    if (!empty($barangays)) Barangay::insert($barangays);
+                    if (! empty($regions)) {
+                        Region::insert($regions);
+                    }
+                    if (! empty($provinces)) {
+                        Province::insert($provinces);
+                    }
+                    if (! empty($cities)) {
+                        City::insert($cities);
+                    }
+                    if (! empty($barangays)) {
+                        Barangay::insert($barangays);
+                    }
 
                     // Update progress
                     $insertedCount = count($regions) + count($provinces) + count($cities) + count($barangays);
                     $totalInserted += $insertedCount;
 
-                    if (!$bar) {
+                    if (! $bar) {
                         $bar = $this->output->createProgressBar($totalInserted);
                         $bar->start();
                     } else {
