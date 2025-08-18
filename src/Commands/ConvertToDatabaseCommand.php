@@ -3,7 +3,6 @@
 namespace Jericdei\PsgcDatabase\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Jericdei\PsgcDatabase\Models\Barangay;
@@ -16,30 +15,15 @@ use function Laravel\Prompts\confirm;
 
 class ConvertToDatabaseCommand extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'psgc-db:convert';
+    protected $description = 'Convert PSGC Excel data to database efficiently with chunked reading.';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Convert PSGC excel data to database.';
-
-    /**
-     * Execute the console command.
-     */
     public function handle()
     {
         $confirm = confirm('Do you want to remove all data first?');
 
         if (! $confirm) {
             $this->error('Action cancelled.');
-
             return;
         }
 
@@ -57,61 +41,72 @@ class ConvertToDatabaseCommand extends Command
             $this->call('psgc-db:download');
         }
 
-        $this->info('Reading PSGC Excel file...');
+        $this->info('Reading and inserting PSGC Excel in chunks...');
 
-        /** @var array $worksheet */
-        $worksheet = Cache::rememberForever(
-            'psgc-latest',
-            fn () => SimpleExcelReader::create($file)->fromSheetName('PSGC')->getRows()->toArray()
-        );
+        $bar = null;
+        $totalInserted = 0;
 
-        $this->info('Writing to database...');
+        DB::transaction(function () use ($file, &$bar, &$totalInserted) {
 
-        $bar = $this->output->createProgressBar(count($worksheet));
+            SimpleExcelReader::create($file)
+                ->fromSheetName('PSGC')
+                ->chunk(function ($rows) use (&$bar, &$totalInserted) {
 
-        $bar->start();
+                    $regions = [];
+                    $provinces = [];
+                    $cities = [];
+                    $barangays = [];
 
-        // Guide
-        // 0 -> code
-        // 1 -> name
-        // 2 -> old_code
-        // 3 -> type
-        // 4 -> old_name
-        foreach ($worksheet as $row) {
-            $code = $row['10-digit PSGC'];
+                    foreach ($rows as $row) {
+                        $code = $row['10-digit PSGC'] ?? null;
+                        if (!$code) continue;
 
-            if ($code === null) {
-                continue;
-            }
+                        $type = strtolower($row['Geographic Level'] ?? '');
 
-            $type = strtolower($row['Geographic Level']);
+                        $data = [
+                            'code' => $code,
+                            'old_code' => $row['Correspondence Code'] ?? null,
+                            'region_code' => mb_substr($code, 0, 2),
+                            'province_code' => mb_substr($code, 2, 3),
+                            'city_code' => mb_substr($code, 5, 2),
+                            'barangay_code' => mb_substr($code, 7, 3),
+                            'name' => trim($row['Name'] ?? ''),
+                            'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
+                        ];
 
-            $data = [
-                'code' => $code,
-                'old_code' => $row['Correspondence Code'],
-                'region_code' => mb_substr($code, 0, 2),    // 13
-                'province_code' => mb_substr($code, 2, 3),  // 801
-                'city_code' => mb_substr($code, 5, 2),      // 00
-                'barangay_code' => mb_substr($code, 7, 3),  // 001
-                'name' => trim($row['Name']),
-                'old_name' => $row['Old names'] ? trim($row['Old names']) : null,
-            ];
+                        match ($type) {
+                            'reg' => $regions[] = $data,
+                            'prov' => $provinces[] = $data,
+                            'mun', 'city', 'submun' => $cities[] = $data,
+                            'bgy' => $barangays[] = $data,
+                            default => null,
+                        };
+                    }
 
-            DB::transaction(fn () => match ($type) {
-                'reg' => Region::create($data),
-                'prov' => Province::create($data),
-                'mun' => City::create($data),
-                'city' => City::create($data),
-                'submun' => City::create($data),
-                'bgy' => Barangay::create($data),
-                default => null,
-            });
+                    // Bulk insert per chunk
+                    if (!empty($regions))   Region::insert($regions);
+                    if (!empty($provinces)) Province::insert($provinces);
+                    if (!empty($cities))    City::insert($cities);
+                    if (!empty($barangays)) Barangay::insert($barangays);
 
-            $bar->advance();
+                    // Update progress
+                    $insertedCount = count($regions) + count($provinces) + count($cities) + count($barangays);
+                    $totalInserted += $insertedCount;
+
+                    if (!$bar) {
+                        $bar = $this->output->createProgressBar($totalInserted);
+                        $bar->start();
+                    } else {
+                        $bar->advance($insertedCount);
+                    }
+                });
+        });
+
+        if ($bar) {
+            $bar->finish();
+            $this->newLine(2);
         }
 
-        $bar->finish();
-        $this->newLine(2);
-        $this->info('Done~!');
+        $this->info("PSGC import completed! Total records inserted: $totalInserted");
     }
 }
