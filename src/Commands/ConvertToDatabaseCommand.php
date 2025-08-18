@@ -69,16 +69,18 @@ class ConvertToDatabaseCommand extends Command
 
                 $type = strtolower($row['Geographic Level'] ?? '');
 
+                $regionCode = mb_substr($code, 0, 2);
+                $provinceCode = ($regionCode === '13') ? null : mb_substr($code, 2, 3);
+                $cityCode = mb_substr($code, 5, 2);
+                $barangayCode = mb_substr($code, 7, 3);
+
                 $data = [
                     'code' => $code,
                     'old_code' => $row['Correspondence Code'] ?? null,
                     'name' => trim($row['Name'] ?? ''),
                     'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
-                    'region_code' => mb_substr($code, 0, 2),
+                    'region_code' => $regionCode,
                 ];
-
-                $provinceCode = mb_substr($code, 0, 5); // region + province
-                $cityCode = mb_substr($code, 0, 7);     // region + province + city
 
                 switch ($type) {
                     case 'reg':
@@ -101,7 +103,7 @@ class ConvertToDatabaseCommand extends Command
                     case 'bgy':
                         $data['province_code'] = $provinceCode;
                         $data['city_code'] = $cityCode;
-                        $data['barangay_code'] = $code;
+                        $data['barangay_code'] = $barangayCode;
                         $batches['barangays'][] = $data;
                         break;
 
