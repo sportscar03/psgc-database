@@ -26,11 +26,6 @@ class Barangay extends Model
         'old_name',
     ];
 
-    public function municipality(): BelongsTo
-    {
-        return $this->belongsTo(Municipality::class, 'municipality_code', 'municipality_code');
-    }
-
     public function city(): BelongsTo
     {
         return $this->belongsTo(City::class, 'province_code', 'province_code');

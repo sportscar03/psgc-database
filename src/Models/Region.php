@@ -32,16 +32,6 @@ class Region extends Model
         return $this->hasMany(City::class, 'region_code', 'region_code');
     }
 
-    public function municipalities(): HasMany
-    {
-        return $this->hasMany(Municipality::class, 'region_code', 'region_code');
-    }
-
-    public function subMunicipalities(): HasMany
-    {
-        return $this->hasMany(SubMunicipality::class, 'region_code', 'region_code');
-    }
-
     public function barangays(): HasMany
     {
         return $this->hasMany(Barangay::class, 'region_code', 'region_code');

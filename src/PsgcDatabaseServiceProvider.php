@@ -22,8 +22,6 @@ class PsgcDatabaseServiceProvider extends PackageServiceProvider
             ->hasMigrations(
                 'create_regions_table',
                 'create_provinces_table',
-                'create_municipalities_table',
-                'create_sub_municipalities_table',
                 'create_barangays_table',
                 'create_cities_table',
             )

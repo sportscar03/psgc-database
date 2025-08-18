@@ -8,10 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Jericdei\PsgcDatabase\Models\Barangay;
 use Jericdei\PsgcDatabase\Models\City;
-use Jericdei\PsgcDatabase\Models\Municipality;
 use Jericdei\PsgcDatabase\Models\Province;
 use Jericdei\PsgcDatabase\Models\Region;
-use Jericdei\PsgcDatabase\Models\SubMunicipality;
 use Spatie\SimpleExcel\SimpleExcelReader;
 
 use function Laravel\Prompts\confirm;
@@ -48,8 +46,6 @@ class ConvertToDatabaseCommand extends Command
         DB::table('regions')->truncate();
         DB::table('provinces')->truncate();
         DB::table('cities')->truncate();
-        DB::table('municipalities')->truncate();
-        DB::table('sub_municipalities')->truncate();
         DB::table('barangays')->truncate();
 
         $this->info('All data has been removed.');
@@ -93,12 +89,10 @@ class ConvertToDatabaseCommand extends Command
             $data = [
                 'code' => $code,
                 'old_code' => $row['Correspondence Code'],
-                'region_code' => mb_substr($code, 0, 2),
-                'province_code' => mb_substr($code, 2, 3),
-                'municipality_code' => mb_substr($code, 2, 5),
-                'city_code' => mb_substr($code, 2, 5),
-                'sub_municipality_code' => mb_substr($code, 5, 2),
-                'barangay_code' => mb_substr($code, 2, 8),
+                'region_code' => mb_substr($code, 0, 2),    // 13
+                'province_code' => mb_substr($code, 2, 3),  // 801
+                'city_code' => mb_substr($code, 5, 2),      // 00
+                'barangay_code' => mb_substr($code, 7, 3),  // 001
                 'name' => trim($row['Name']),
                 'old_name' => $row['Old names'] ? trim($row['Old names']) : null,
             ];
@@ -106,9 +100,9 @@ class ConvertToDatabaseCommand extends Command
             DB::transaction(fn () => match ($type) {
                 'reg' => Region::create($data),
                 'prov' => Province::create($data),
-                'mun' => Municipality::create($data),
+                'mun' => City::create($data),
                 'city' => City::create($data),
-                'submun' => SubMunicipality::create($data),
+                'submun' => City::create($data),
                 'bgy' => Barangay::create($data),
                 default => null,
             });
