@@ -69,10 +69,10 @@ class ConvertToDatabaseCommand extends Command
 
                 $type = strtolower($row['Geographic Level'] ?? '');
 
-                $regionCode = mb_substr($code, 0, 2);
-                $provinceCode = ($regionCode === '13') ? '000' : mb_substr($code, 2, 3);
-                $cityCode = mb_substr($code, 2, 5); // PPP + CC (or 000 + CC for NCR)
-                $barangayCode = mb_substr($code, 2, 8); // PPP + CC + BBB
+                $regionCode   = mb_substr($code, 0, 2);   // region
+                $provinceCode = mb_substr($code, 0, 5);   // region + province
+                $cityCode     = mb_substr($code, 0, 7);   // region + province + city
+                $barangayCode = $code;                    // full PSGC code
 
                 $data = [
                     'code' => $code,
@@ -94,7 +94,6 @@ class ConvertToDatabaseCommand extends Command
 
                     case 'mun':
                     case 'city':
-                    case 'submun':
                         $data['province_code'] = $provinceCode;
                         $data['city_code'] = $cityCode;
                         $batches['cities'][] = $data;
