@@ -50,7 +50,8 @@ class ConvertToDatabaseCommand extends Command
 
         $this->info('All data has been removed.');
 
-        $file = storage_path('app/public/psgc/latest.xlsx');
+        $file = config('psgc-database.source', storage_path('app/public/psgc/latest.xlsx'));
+
 
         if (! File::exists($file)) {
             $this->info('Downloading latest PSGC file...');
