@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Jericdei\PsgcDatabase\Models\Barangay;
 use Jericdei\PsgcDatabase\Models\City;
+use Jericdei\PsgcDatabase\Models\Municipality;
 use Jericdei\PsgcDatabase\Models\Province;
 use Jericdei\PsgcDatabase\Models\Region;
 use Spatie\SimpleExcel\SimpleExcelReader;
@@ -69,10 +70,12 @@ class ConvertToDatabaseCommand extends Command
 
                 $type = strtolower($row['Geographic Level'] ?? '');
 
-                $regionCode = mb_substr($code, 0, 2);        // Region
-                $provinceCode = mb_substr($code, 0, 5);      // Region + Province
-                $cityCode = mb_substr($code, 0, 7);          // Region + Province + City
-                $barangayCode = $code;                       // Full code
+                $regionCode = mb_substr($code, 0, 2);
+                $provinceCode = mb_substr($code, 2, 3);
+                $municipalityCode = mb_substr($code, 2, 5);
+                $cityCode = mb_substr($code, 2, 5);
+                $subMunicipalityCode = mb_substr($code, 5, 2);
+                $barangayCode = mb_substr($code, 2, 8);
 
                 $data = [
                     'code' => $code,
@@ -92,16 +95,28 @@ class ConvertToDatabaseCommand extends Command
                         $batches['provinces'][] = $data;
                         break;
 
-                    case 'mun':
                     case 'city':
                         $data['province_code'] = $provinceCode;
                         $data['city_code'] = $cityCode;
                         $batches['cities'][] = $data;
+
+                    case 'mun':
+                        $data['province_code'] = $provinceCode;
+                        $data['municipality_code'] = $municipalityCode;
+                        $batches['municipalities'][] = $data;
+                        break;
+
+                    case 'submun':
+                        $data['province_code'] = $provinceCode;
+                        $data['municipality_code'] = $municipalityCode;
+                        $data['sub_municipality_code'] = $subMunicipalityCode;
+                        $batches['sub_municipalities'][] = $data;
                         break;
 
                     case 'bgy':
                         $data['province_code'] = $provinceCode;
-                        $data['city_code'] = $cityCode;
+                        $data['municipality_code'] = $municipalityCode;
+                        $data['sub_municipality_code'] = $subMunicipalityCode;
                         $data['barangay_code'] = $barangayCode;
                         $batches['barangays'][] = $data;
                         break;
@@ -153,6 +168,7 @@ class ConvertToDatabaseCommand extends Command
             'regions' => Region::insert($rows),
             'provinces' => Province::insert($rows),
             'cities' => City::insert($rows),
+            'cities' => Municipality::insert($rows),
             'barangays' => Barangay::insert($rows),
             default => null,
         };

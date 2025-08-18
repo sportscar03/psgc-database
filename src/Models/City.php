@@ -39,4 +39,9 @@ class City extends Model
     {
         return $this->hasMany(Barangay::class, 'province_code', 'province_code');
     }
+
+    public function subMunicipalities(): HasMany
+    {
+        return $this->hasMany(SubMunicipality::class, 'province_code', 'province_code');
+    }
 }
