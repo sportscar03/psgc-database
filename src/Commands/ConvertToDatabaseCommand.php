@@ -23,7 +23,7 @@ class ConvertToDatabaseCommand extends Command
     {
         $confirm = confirm('Do you want to remove all data first?');
 
-        if (! $confirm) {
+        if (!$confirm) {
             $this->error('Action cancelled.');
 
             return;
@@ -39,7 +39,7 @@ class ConvertToDatabaseCommand extends Command
 
         $file = config('psgc-database.source', storage_path('app/public/psgc/latest.xlsx'));
 
-        if (! File::exists($file)) {
+        if (!File::exists($file)) {
             $this->info('Downloading latest PSGC file...');
             $this->call('psgc-db:download');
         }
@@ -63,49 +63,51 @@ class ConvertToDatabaseCommand extends Command
 
             foreach ($reader->getRows() as $row) {
                 $code = $row['10-digit PSGC'] ?? null;
-                if (! $code) {
+                if (!$code) {
                     continue;
                 }
 
                 $type = strtolower($row['Geographic Level'] ?? '');
 
-                match ($type) {
-                    'reg' => $batches['regions'][] = [
-                        'code' => $code,
-                        'old_code' => $row['Correspondence Code'] ?? null,
-                        'region_code' => mb_substr($code, 0, 2),
-                        'name' => trim($row['Name'] ?? ''),
-                        'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
-                    ],
-                    'prov' => $batches['provinces'][] = [
-                        'code' => $code,
-                        'old_code' => $row['Correspondence Code'] ?? null,
-                        'region_code' => mb_substr($code, 0, 2),
-                        'province_code' => mb_substr($code, 2, 3),
-                        'name' => trim($row['Name'] ?? ''),
-                        'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
-                    ],
-                    'mun', 'city', 'submun' => $batches['cities'][] = [
-                        'code' => $code,
-                        'old_code' => $row['Correspondence Code'] ?? null,
-                        'region_code' => mb_substr($code, 0, 2),
-                        'province_code' => mb_substr($code, 2, 3),
-                        'city_code' => mb_substr($code, 5, 2),
-                        'name' => trim($row['Name'] ?? ''),
-                        'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
-                    ],
-                    'bgy' => $batches['barangays'][] = [
-                        'code' => $code,
-                        'old_code' => $row['Correspondence Code'] ?? null,
-                        'region_code' => mb_substr($code, 0, 2),
-                        'province_code' => mb_substr($code, 2, 3),
-                        'city_code' => mb_substr($code, 5, 2),
-                        'barangay_code' => mb_substr($code, 7, 3),
-                        'name' => trim($row['Name'] ?? ''),
-                        'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
-                    ],
-                    default => null,
-                };
+                $data = [
+                    'code' => $code,
+                    'old_code' => $row['Correspondence Code'] ?? null,
+                    'name' => trim($row['Name'] ?? ''),
+                    'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
+                    'region_code' => mb_substr($code, 0, 2),
+                ];
+
+                $provinceCode = mb_substr($code, 0, 5); // region + province
+                $cityCode = mb_substr($code, 0, 7);     // region + province + city
+
+                switch ($type) {
+                    case 'reg':
+                        $batches['regions'][] = $data;
+                        break;
+
+                    case 'prov':
+                        $data['province_code'] = $provinceCode;
+                        $batches['provinces'][] = $data;
+                        break;
+
+                    case 'mun':
+                    case 'city':
+                    case 'submun':
+                        $data['province_code'] = $provinceCode;
+                        $data['city_code'] = $cityCode;
+                        $batches['cities'][] = $data;
+                        break;
+
+                    case 'bgy':
+                        $data['province_code'] = $provinceCode;
+                        $data['city_code'] = $cityCode;
+                        $data['barangay_code'] = $code;
+                        $batches['barangays'][] = $data;
+                        break;
+
+                    default:
+                        break;
+                }
 
                 // Insert in batches
                 foreach ($batches as $table => $rows) {
@@ -117,7 +119,7 @@ class ConvertToDatabaseCommand extends Command
                 }
 
                 // Initialize progress bar
-                if (! $bar) {
+                if (!$bar) {
                     $bar = $this->output->createProgressBar();
                     $bar->start();
                 }
@@ -126,7 +128,7 @@ class ConvertToDatabaseCommand extends Command
 
             // Insert any remaining rows
             foreach ($batches as $table => $rows) {
-                if (! empty($rows)) {
+                if (!empty($rows)) {
                     $this->insertBatch($table, $rows);
                     $totalInserted += count($rows);
                 }
