@@ -52,7 +52,6 @@ class ConvertToDatabaseCommand extends Command
 
         $file = config('psgc-database.source', storage_path('app/public/psgc/latest.xlsx'));
 
-
         if (! File::exists($file)) {
             $this->info('Downloading latest PSGC file...');
             $this->call('psgc-db:download');
