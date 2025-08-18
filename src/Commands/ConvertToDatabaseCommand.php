@@ -53,6 +53,8 @@ class ConvertToDatabaseCommand extends Command
             'regions' => [],
             'provinces' => [],
             'cities' => [],
+            'municipalities' => [],
+            'sub_municipalities' => [],
             'barangays' => [],
         ];
 
