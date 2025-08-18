@@ -23,7 +23,7 @@ class ConvertToDatabaseCommand extends Command
     {
         $confirm = confirm('Do you want to remove all data first?');
 
-        if (!$confirm) {
+        if (! $confirm) {
             $this->error('Action cancelled.');
 
             return;
@@ -39,7 +39,7 @@ class ConvertToDatabaseCommand extends Command
 
         $file = config('psgc-database.source', storage_path('app/public/psgc/latest.xlsx'));
 
-        if (!File::exists($file)) {
+        if (! File::exists($file)) {
             $this->info('Downloading latest PSGC file...');
             $this->call('psgc-db:download');
         }
@@ -63,7 +63,7 @@ class ConvertToDatabaseCommand extends Command
 
             foreach ($reader->getRows() as $row) {
                 $code = $row['10-digit PSGC'] ?? null;
-                if (!$code) {
+                if (! $code) {
                     continue;
                 }
 
@@ -119,7 +119,7 @@ class ConvertToDatabaseCommand extends Command
                 }
 
                 // Initialize progress bar
-                if (!$bar) {
+                if (! $bar) {
                     $bar = $this->output->createProgressBar();
                     $bar->start();
                 }
@@ -128,7 +128,7 @@ class ConvertToDatabaseCommand extends Command
 
             // Insert any remaining rows
             foreach ($batches as $table => $rows) {
-                if (!empty($rows)) {
+                if (! empty($rows)) {
                     $this->insertBatch($table, $rows);
                     $totalInserted += count($rows);
                 }
