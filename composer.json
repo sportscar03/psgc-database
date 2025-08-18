@@ -86,7 +86,7 @@
     "repositories": [
         {
             "type": "vcs",
-            "url": "https://github.com/sportscar03/psgc-database"
+            "url": "https://github.com/sportscar03/psgc-database.git"
         }
     ]
 }
