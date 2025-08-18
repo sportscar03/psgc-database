@@ -69,22 +69,41 @@ class ConvertToDatabaseCommand extends Command
 
                 $type = strtolower($row['Geographic Level'] ?? '');
 
-                $data = [
-                    'code' => $code,
-                    'old_code' => $row['Correspondence Code'] ?? null,
-                    'region_code' => mb_substr($code, 0, 2),
-                    'province_code' => mb_substr($code, 2, 3),
-                    'city_code' => mb_substr($code, 5, 2),
-                    'barangay_code' => mb_substr($code, 7, 3),
-                    'name' => trim($row['Name'] ?? ''),
-                    'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
-                ];
-
                 match ($type) {
-                    'reg' => $batches['regions'][] = $data,
-                    'prov' => $batches['provinces'][] = $data,
-                    'mun', 'city', 'submun' => $batches['cities'][] = $data,
-                    'bgy' => $batches['barangays'][] = $data,
+                    'reg' => $batches['regions'][] = [
+                        'code' => $code,
+                        'old_code' => $row['Correspondence Code'] ?? null,
+                        'region_code' => mb_substr($code, 0, 2),
+                        'name' => trim($row['Name'] ?? ''),
+                        'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
+                    ],
+                    'prov' => $batches['provinces'][] = [
+                        'code' => $code,
+                        'old_code' => $row['Correspondence Code'] ?? null,
+                        'region_code' => mb_substr($code, 0, 2),
+                        'province_code' => mb_substr($code, 2, 3),
+                        'name' => trim($row['Name'] ?? ''),
+                        'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
+                    ],
+                    'mun', 'city', 'submun' => $batches['cities'][] = [
+                        'code' => $code,
+                        'old_code' => $row['Correspondence Code'] ?? null,
+                        'region_code' => mb_substr($code, 0, 2),
+                        'province_code' => mb_substr($code, 2, 3),
+                        'city_code' => mb_substr($code, 5, 2),
+                        'name' => trim($row['Name'] ?? ''),
+                        'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
+                    ],
+                    'bgy' => $batches['barangays'][] = [
+                        'code' => $code,
+                        'old_code' => $row['Correspondence Code'] ?? null,
+                        'region_code' => mb_substr($code, 0, 2),
+                        'province_code' => mb_substr($code, 2, 3),
+                        'city_code' => mb_substr($code, 5, 2),
+                        'barangay_code' => mb_substr($code, 7, 3),
+                        'name' => trim($row['Name'] ?? ''),
+                        'old_name' => isset($row['Old names']) ? trim($row['Old names']) : null,
+                    ],
                     default => null,
                 };
 
