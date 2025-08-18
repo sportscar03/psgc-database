@@ -69,9 +69,9 @@ class ConvertToDatabaseCommand extends Command
 
                 $type = strtolower($row['Geographic Level'] ?? '');
 
-                $regionCode   = mb_substr($code, 0, 2);   // region
+                $regionCode = mb_substr($code, 0, 2);   // region
                 $provinceCode = mb_substr($code, 0, 5);   // region + province
-                $cityCode     = mb_substr($code, 0, 7);   // region + province + city
+                $cityCode = mb_substr($code, 0, 7);   // region + province + city
                 $barangayCode = $code;                    // full PSGC code
 
                 $data = [
