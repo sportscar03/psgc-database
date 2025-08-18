@@ -102,6 +102,7 @@ class ConvertToDatabaseCommand extends Command
                         $data['province_code'] = $provinceCode;
                         $data['city_code'] = $cityCode;
                         $batches['cities'][] = $data;
+                        break;
 
                     case 'mun':
                         $data['province_code'] = $provinceCode;
