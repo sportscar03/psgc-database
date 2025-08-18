@@ -16,6 +16,7 @@ use function Laravel\Prompts\confirm;
 class ConvertToDatabaseCommand extends Command
 {
     protected $signature = 'psgc-db:convert';
+
     protected $description = 'Convert PSGC Excel data to database efficiently for Spatie v3.6';
 
     public function handle()
@@ -62,7 +63,9 @@ class ConvertToDatabaseCommand extends Command
 
             foreach ($reader->getRows() as $row) {
                 $code = $row['10-digit PSGC'] ?? null;
-                if (!$code) continue;
+                if (! $code) {
+                    continue;
+                }
 
                 $type = strtolower($row['Geographic Level'] ?? '');
 
@@ -95,7 +98,7 @@ class ConvertToDatabaseCommand extends Command
                 }
 
                 // Initialize progress bar
-                if (!$bar) {
+                if (! $bar) {
                     $bar = $this->output->createProgressBar();
                     $bar->start();
                 }
@@ -104,7 +107,7 @@ class ConvertToDatabaseCommand extends Command
 
             // Insert any remaining rows
             foreach ($batches as $table => $rows) {
-                if (!empty($rows)) {
+                if (! empty($rows)) {
                     $this->insertBatch($table, $rows);
                     $totalInserted += count($rows);
                 }
